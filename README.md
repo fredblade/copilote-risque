@@ -99,6 +99,10 @@ transactions et 145 fraudes. Rapport complet : [docs/resultats.md](docs/resultat
 | Gradient boosting | 0,880 [0,833 ; 0,917] | 91,7 % |
 | **Forêt aléatoire (retenue sur la validation)** | **0,905 [0,862 ; 0,944]** | 92,4 % |
 
+Ces chiffres viennent de l'exécution sous Windows. Dans le conteneur Linux, avec la même graine,
+les données et les découpages sont identiques, mais les modèles diffèrent légèrement : PR-AUC de
+la forêt 0,904, rappel 91,0 %, coût au seuil 2 818 $.
+
 - **Calibration** (Platt) : erreur de calibration de 0,0045 à 0,0005.
 - **Coût sur la période de test** : 19 509 $ sans alerte, 11 387 $ avec les règles, 4 657 $ avec
   le modèle au budget, **2 922 $ avec le seuil de coût** choisi sur la validation (7,6 alertes par
@@ -136,7 +140,8 @@ docker run --rm -v "${PWD}/infra:/infra" -w /infra hashicorp/terraform:1.13 vali
 ```
 
 La CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) exécute ces contrôles et construit
-l'image. **Elle n'a pas encore tourné sur GitHub.**
+l'image. **Elle n'a pas encore tourné sur GitHub** ; les mêmes commandes passent en local sous
+Windows et dans un conteneur Linux (55 tests).
 
 ## Déploiement Azure
 

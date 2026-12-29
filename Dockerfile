@@ -16,6 +16,7 @@ RUN pip install --no-deps --force-reinstall .
 USER app
 # Everything the application writes (databases, model, MLflow runs) lives in /data.
 WORKDIR /data
-ENV COPILOTE_DATA_DIR=/data HOME=/home/app
+# The API container is read-only: matplotlib (pulled in by shap) caches under /tmp.
+ENV COPILOTE_DATA_DIR=/data HOME=/home/app MPLCONFIGDIR=/tmp/matplotlib
 EXPOSE 8000
 CMD ["uvicorn", "copilote.service.api:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
