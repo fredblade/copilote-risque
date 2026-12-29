@@ -68,6 +68,13 @@ def _eval_agent(args: argparse.Namespace, settings: Settings) -> None:
         sys.exit(1)
 
 
+def _bootstrap(args: argparse.Namespace, settings: Settings) -> None:
+    from copilote.bootstrap import fill_alert_queue
+
+    count = fill_alert_queue(settings, days=args.days, per_day=args.per_day)
+    print(f"{count} alertes ajoutées à la file.")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="copilote")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -79,6 +86,9 @@ def main(argv: list[str] | None = None) -> None:
     evaluation = commands.add_parser("eval-agent", help="score the agent on fixed scenarios")
     evaluation.add_argument("--prompt", help="prompt version (default: configured one)")
     evaluation.add_argument("--min-pass-rate", type=float, default=0.9)
+    queue = commands.add_parser("bootstrap", help="fill the alert queue with the last test days")
+    queue.add_argument("--days", type=int, default=7)
+    queue.add_argument("--per-day", type=int, default=20)
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -91,6 +101,8 @@ def main(argv: list[str] | None = None) -> None:
         _gate(settings)
     elif args.command == "eval-agent":
         _eval_agent(args, settings)
+    elif args.command == "bootstrap":
+        _bootstrap(args, settings)
 
 
 if __name__ == "__main__":
