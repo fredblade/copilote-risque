@@ -50,7 +50,9 @@ def expected_calibration_error(labels: Array, probabilities: Array, bins: int = 
     )
 
 
-def reliability_table(labels: Array, probabilities: Array, bins: int = 10) -> list[dict[str, float]]:
+def reliability_table(
+    labels: Array, probabilities: Array, bins: int = 10
+) -> list[dict[str, float]]:
     order = np.argsort(probabilities, kind="stable")
     return [
         {
@@ -63,9 +65,7 @@ def reliability_table(labels: Array, probabilities: Array, bins: int = 10) -> li
     ]
 
 
-def ranking_metrics(
-    labels: Array, scores: Array, days: Array, per_day: int
-) -> dict[str, float]:
+def ranking_metrics(labels: Array, scores: Array, days: Array, per_day: int) -> dict[str, float]:
     alerts = budget_mask(scores, days, per_day)
     hits = float(np.sum(labels[alerts]))
     return {

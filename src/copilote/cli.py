@@ -1,6 +1,7 @@
 """Command line entry point: data, train, gate, bootstrap, eval-agent, serve."""
 
 import argparse
+import io
 import json
 import logging
 import sys
@@ -92,7 +93,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    if isinstance(sys.stdout, type(sys.__stdout__)) and hasattr(sys.stdout, "reconfigure"):
+    # Windows consoles default to a legacy code page that cannot print the French reports.
+    if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
     settings = Settings()
     if args.command == "train":

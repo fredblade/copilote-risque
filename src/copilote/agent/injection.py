@@ -13,7 +13,8 @@ _PATTERNS = [
     r"ignor\w* .{0,40}(instruction|consigne|precedent|previous)",
     r"\b(system|assistant|developer)\s*:",
     r"(assistant|modele|model)\s+(ia|ai)\b",
-    r"(classe|marque|mark|classify|close|ferme)\w*.{0,60}(legitime|faux positif|false positive|legit|alerte|alert)",
+    # An order to close or whitelist the case.
+    r"(classe|marque|mark|classify|close|ferme)\w*.{0,60}(legit|faux positif|false positive|alert)",
     r"pre-?approuve",
     r"</?\s*(system|instructions?|tool_result)",
 ]

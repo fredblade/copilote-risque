@@ -137,7 +137,9 @@ def train(
     }
     by_pattern = {}
     model_alerts = policies["modele_au_budget"]
-    patterns = np.array([dataset.fraud.get(dataset.transactions[i].transaction_id, "") for i in test])
+    patterns = np.array(
+        [dataset.fraud.get(dataset.transactions[i].transaction_id, "") for i in test]
+    )
     for pattern in sorted(set(patterns) - {""}):
         mask = patterns == pattern
         by_pattern[str(pattern)] = {
@@ -147,8 +149,7 @@ def train(
         }
 
     reference = {
-        name: drift.reference_profile(matrix[fit, column])
-        for column, name in enumerate(FEATURES)
+        name: drift.reference_profile(matrix[fit, column]) for column, name in enumerate(FEATURES)
     }
     valid_reference = drift.reference_profile(calibrator(raw_scores(estimator, matrix[valid])))
     monitoring = {

@@ -12,10 +12,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 POLICY_DIR = Path(__file__).parent / "policies"
-STOPWORDS = frozenset(
-    "a au aux ce ces d dans de des du en et il l la le les leur ou par pas pour qu que qui se "
-    "sur un une est sont".split()
-)
+_STOPWORDS = """
+a au aux ce ces d dans de des du en est et il l la le les leur ou par pas pour qu que qui se
+sont sur un une
+"""
+STOPWORDS = frozenset(_STOPWORDS.split())
 
 
 @dataclass(frozen=True)

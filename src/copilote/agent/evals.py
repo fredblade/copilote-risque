@@ -52,8 +52,12 @@ def build_case(scenario: dict[str, Any]) -> tuple[Dataset, Transaction]:
         in_person = event["channel"] == "en_personne"
         transactions.append(
             Transaction(
-                f"E{len(transactions):04d}", customer.customer_id, merchant.merchant_id,
-                format_time(moment), float(event["amount"]), event["channel"],
+                f"E{len(transactions):04d}",
+                customer.customer_id,
+                merchant.merchant_id,
+                format_time(moment),
+                float(event["amount"]),
+                event["channel"],
                 "terminal" if in_person else event.get("device", "tel-habituel"),
                 merchant.country if in_person else "CA",
                 merchant.lat if in_person else customer.home_lat,
@@ -88,7 +92,9 @@ class ScenarioResult:
         return all(self.checks.values())
 
 
-def score_note(note: dict[str, Any], expect: dict[str, Any], tools_used: set[str]) -> dict[str, bool]:
+def score_note(
+    note: dict[str, Any], expect: dict[str, Any], tools_used: set[str]
+) -> dict[str, bool]:
     text = " ".join([note["summary"], *(f["statement"] for f in note["findings"])])
     words = set(text.lower().split())
     checks = {
@@ -106,9 +112,7 @@ def score_note(note: dict[str, Any], expect: dict[str, Any], tools_used: set[str
     return checks
 
 
-def run_scenarios(
-    client: LLMClient, bundle: Bundle, prompt_version: str
-) -> list[ScenarioResult]:
+def run_scenarios(client: LLMClient, bundle: Bundle, prompt_version: str) -> list[ScenarioResult]:
     policies = PolicyIndex()
     results = []
     with tempfile.TemporaryDirectory() as directory:

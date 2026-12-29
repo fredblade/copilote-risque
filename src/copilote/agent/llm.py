@@ -40,9 +40,7 @@ class LLMClient(Protocol):
 class ClaudeClient:
     is_fake = False
 
-    def __init__(
-        self, model: str, effort: str, client: anthropic.Anthropic | None = None
-    ) -> None:
+    def __init__(self, model: str, effort: str, client: anthropic.Anthropic | None = None) -> None:
         self.model_name = model
         self.effort = effort
         self.client = client or anthropic.Anthropic()
@@ -50,20 +48,21 @@ class ClaudeClient:
     def create(
         self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> Reply:
-        response = self.client.beta.messages.create(
-            model=self.model_name,
-            max_tokens=16000,
-            system=system,
-            messages=messages,  # type: ignore[arg-type]
-            tools=tools,  # type: ignore[arg-type]
-            thinking={"type": "adaptive"},
-            output_config={"effort": self.effort},  # type: ignore[typeddict-item]
+        request: dict[str, Any] = {
+            "model": self.model_name,
+            "max_tokens": 16000,
+            "system": system,
+            "messages": messages,
+            "tools": tools,
+            "thinking": {"type": "adaptive"},
+            "output_config": {"effort": self.effort},
             # If a safety classifier declines, the API retries on a recommended model.
-            betas=[FALLBACK_BETA],
-            fallbacks="default",
-        )
+            "betas": [FALLBACK_BETA],
+            "fallbacks": "default",
+        }
+        response = self.client.beta.messages.create(**request)
         calls = [
-            ToolCall(block.id, block.name, dict(block.input))  # type: ignore[call-overload]
+            ToolCall(block.id, block.name, dict(block.input))
             for block in response.content
             if block.type == "tool_use"
         ]

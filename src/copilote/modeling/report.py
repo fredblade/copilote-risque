@@ -80,7 +80,13 @@ def markdown(metrics: dict[str, Any]) -> str:
         )
     lines += ["", "## Variables les plus utiles (permutation, baisse de PR-AUC)", ""]
     lines += [f"- `{k}` : {v:.3f}" for k, v in list(metrics["importance"].items())[:6]]
-    lines += ["", "## Dérive (PSI, entraînement → test)", "", "| Variable | PSI | État |", "|---|---|---|"]
+    lines += [
+        "",
+        "## Dérive (PSI, entraînement → test)",
+        "",
+        "| Variable | PSI | État |",
+        "|---|---|---|",
+    ]
     for name, d in sorted(metrics["drift"].items(), key=lambda item: -item[1]["psi"])[:6]:
         lines.append(f"| {name} | {d['psi']:.3f} | {d['status']} |")
     return "\n".join(lines) + "\n"

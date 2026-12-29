@@ -62,9 +62,7 @@ class Repository:
         return Merchant(*rows[0]) if rows else None
 
     def transaction(self, transaction_id: str) -> Transaction | None:
-        rows = self._fetch(
-            "SELECT * FROM transactions WHERE transaction_id = ?", (transaction_id,)
-        )
+        rows = self._fetch("SELECT * FROM transactions WHERE transaction_id = ?", (transaction_id,))
         return Transaction(*rows[0]) if rows else None
 
     def history(self, customer_id: str, before: str) -> list[Transaction]:
