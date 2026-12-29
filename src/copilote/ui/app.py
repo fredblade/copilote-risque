@@ -134,13 +134,15 @@ def main() -> None:
     )
     detail = call("GET", f"/v1/alerts/{identifier}")
 
+    # Full width: in a half column the figures get truncated on a laptop screen.
+    transaction, merchant = detail["transaction"], detail["merchant"]
+    first, second, third = st.columns(3)
+    first.metric("Montant", f"{transaction['amount']:.2f} $")
+    second.metric("Probabilité de fraude", f"{detail['alert']['probability']:.1%}")
+    third.metric("Pays", transaction["country"])
+
     left, right = st.columns(2)
     with left:
-        transaction, merchant = detail["transaction"], detail["merchant"]
-        first, second, third = st.columns(3)
-        first.metric("Montant", f"{transaction['amount']:.2f} $")
-        second.metric("Probabilité", f"{detail['alert']['probability']:.1%}")
-        third.metric("Pays", transaction["country"])
         st.text(
             f"{merchant['name']} ({merchant['category']})\n"
             f"{transaction['occurred_at']} · {transaction['channel']} · "
