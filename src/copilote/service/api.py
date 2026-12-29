@@ -3,6 +3,7 @@
 import hmac
 import logging
 from collections.abc import Callable
+from datetime import timezone
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Response
@@ -18,7 +19,7 @@ from copilote.config import Settings
 from copilote.credentials import has_credentials
 from copilote.data.store import Repository
 from copilote.domain import Transaction, format_time
-from copilote.modeling.features import CustomerState
+from copilote.modeling.features import features_at
 from copilote.modeling.model import Bundle
 from copilote.service.appstore import AppStore
 from copilote.service.observability import Metrics, configure_logging, instrument
@@ -88,13 +89,16 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
         if customer is None or merchant is None:
             raise HTTPException(422, "Client ou marchand inconnu.")
         fields = body.model_dump()
-        fields["occurred_at"] = format_time(body.occurred_at.replace(tzinfo=None))
+        # The store holds naive UTC: convert an offset-aware time rather than dropping its offset.
+        moment = body.occurred_at
+        if moment.tzinfo is not None:
+            moment = moment.astimezone(timezone.utc).replace(tzinfo=None)  # noqa: UP017
+        fields["occurred_at"] = format_time(moment)
         transaction = Transaction(**fields)
         if not repository.record(transaction):
             raise HTTPException(409, "Transaction déjà reçue.")
         history = repository.history(body.customer_id, transaction.occurred_at)
-        state = CustomerState.from_transactions(history)
-        probability = bundle.probability(state.features(transaction, customer, merchant))
+        probability = bundle.probability(features_at(history, transaction, customer, merchant))
         metrics.scores.observe(probability)
         flagged = probability >= bundle.threshold
         if flagged:
@@ -119,14 +123,17 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
     @app.get("/v1/alerts/{transaction_id}", dependencies=[analyst])
     def alert_detail(transaction_id: str) -> dict[str, Any]:
         alert, transaction = find_alert(transaction_id)
-        tools = CaseTools(repository, bundle, policies, transaction)
         history = repository.history(transaction.customer_id, transaction.occurred_at)
+        customer = repository.customer(transaction.customer_id)
         merchant = repository.merchant(transaction.merchant_id)
+        if customer is None or merchant is None:
+            raise HTTPException(404, "Client ou marchand introuvable.")
+        features = features_at(history, transaction, customer, merchant)
         return {
             "alert": alert,
             "transaction": transaction.__dict__,
-            "merchant": merchant.__dict__ if merchant else None,
-            "explanation": bundle.explain(tools.features, top=8),
+            "merchant": merchant.__dict__,
+            "explanation": bundle.explain(features, top=8),
             "history": [tx.__dict__ for tx in history[-15:]],
             "investigation": store.investigation(transaction_id),
             "decisions": store.decisions(transaction_id),

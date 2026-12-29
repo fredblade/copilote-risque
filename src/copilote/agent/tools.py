@@ -10,7 +10,7 @@ from copilote.agent.sandbox import SCHEMA, QueryRejected, Sandbox, build_sandbox
 from copilote.data.store import Repository
 from copilote.domain import Transaction
 from copilote.modeling import rules
-from copilote.modeling.features import CustomerState
+from copilote.modeling.features import features_at
 from copilote.modeling.model import Bundle
 
 
@@ -71,8 +71,7 @@ class CaseTools:
         if customer is None or merchant is None:
             raise ValueError("alert refers to an unknown customer or merchant")
         history = self.repository.history(self.alert.customer_id, self.alert.occurred_at)
-        state = CustomerState.from_transactions(history)
-        self.features = state.features(self.alert, customer, merchant)
+        self.features = features_at(history, self.alert, customer, merchant)
 
     def run(self, name: str, arguments: dict[str, Any]) -> tuple[str, bool]:
         """Execute a tool. Returns the text for the model and whether it is an error."""

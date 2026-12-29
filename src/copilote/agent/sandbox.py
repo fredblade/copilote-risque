@@ -67,7 +67,9 @@ class Sandbox:
         return {
             "columns": [column[0] for column in cursor.description],
             # Sanitized again on the way out: SQL can rebuild a string the input filter hid.
-            "rows": [[sanitize(v)[0] if isinstance(v, str) else v for v in r] for r in rows[:50]],
+            "rows": [
+                [sanitize(v)[0] if isinstance(v, str) else v for v in r] for r in rows[:MAX_ROWS]
+            ],
             "truncated": len(rows) > MAX_ROWS,
         }
 

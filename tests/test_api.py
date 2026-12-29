@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from copilote.bootstrap import fill_alert_queue
 from copilote.config import Settings
+from copilote.data.store import Repository
 from copilote.service.api import create_app
 
 ANALYST = {"X-API-Key": "analyst-test"}
@@ -62,6 +63,13 @@ def test_scoring_records_once(client: TestClient) -> None:
     assert first.status_code == 200
     assert 0 <= first.json()["probability"] <= 1
     assert client.post("/v1/score", json=_payment(), headers=SCORING).status_code == 409
+
+
+def test_offset_times_are_converted_to_utc(client: TestClient, trained: Settings) -> None:
+    body = _payment(transaction_id="API-TZ", occurred_at="2025-03-05T09:00:00-05:00")
+    assert client.post("/v1/score", json=body, headers=SCORING).status_code == 200
+    stored = Repository(trained.analytics_db).transaction("API-TZ")
+    assert stored and stored.occurred_at == "2025-03-05 14:00:00"
 
 
 def test_analyst_flow_from_queue_to_decision(client: TestClient, trained: Settings) -> None:

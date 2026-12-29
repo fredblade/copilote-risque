@@ -113,6 +113,12 @@ class CustomerState:
         }
 
 
+def features_at(history: Iterable[Transaction], tx: Transaction, customer: Customer,
+                merchant: Merchant) -> dict[str, float]:  # fmt: skip
+    """Features of one live transaction given the customer's earlier ones."""
+    return CustomerState.from_transactions(history).features(tx, customer, merchant)
+
+
 def epoch_seconds(tx: Transaction) -> float:
     return parse_time(tx.occurred_at).timestamp()
 
