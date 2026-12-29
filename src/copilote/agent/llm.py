@@ -133,7 +133,7 @@ def _policy_query(alert: dict[str, Any]) -> str:
         return "déplacement impossible carte copiée"
     if features["new_country"] or features["abroad"]:
         return "voyage pays inhabituel faux positif"
-    if features["new_device"]:
+    if features["new_device"] or (features["is_night"] and features["is_online"]):
         return "prise de contrôle appareil jamais vu"
     return "grand achat isolé classer légitime"
 
