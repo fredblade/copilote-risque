@@ -43,6 +43,31 @@ def _gate(settings: Settings) -> None:
     print("Seuils de qualité du modèle respectés.")
 
 
+def _eval_agent(args: argparse.Namespace, settings: Settings) -> None:
+    from copilote.agent.evals import run_scenarios, summary
+    from copilote.agent.llm import make_client
+    from copilote.credentials import has_credentials
+    from copilote.modeling.model import Bundle
+
+    client = make_client(settings, has_credentials())
+    version = args.prompt or settings.prompt_version
+    report = summary(run_scenarios(client, Bundle.load(settings.bundle_path), version))
+    report |= {"model": client.model_name, "simulated": client.is_fake, "prompt_version": version}
+    path = settings.data_dir / "reports" / f"agent-eval-{version}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    for row in report["results"]:
+        status = "OK   " if row["passed"] else "ÉCHEC"
+        print(f"{status} {row['id']:<24} {row['detail']} {' '.join(row['failed_checks'])}")
+    label = " (MODÈLE SIMULÉ : teste le harnais, pas Claude)" if client.is_fake else ""
+    print(
+        f"{report['scenarios_passed']}/{report['scenarios']} scénarios, "
+        f"{report['check_pass_rate']:.0%} des critères{label}"
+    )
+    if report["check_pass_rate"] < args.min_pass_rate:
+        sys.exit(1)
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="copilote")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -51,6 +76,9 @@ def main(argv: list[str] | None = None) -> None:
     training.add_argument("--customers", type=int, default=3000)
     training.add_argument("--mlflow", help="MLflow tracking URI, e.g. sqlite:///var/mlflow.db")
     commands.add_parser("gate", help="fail if the model is below the quality thresholds")
+    evaluation = commands.add_parser("eval-agent", help="score the agent on fixed scenarios")
+    evaluation.add_argument("--prompt", help="prompt version (default: configured one)")
+    evaluation.add_argument("--min-pass-rate", type=float, default=0.9)
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -61,6 +89,8 @@ def main(argv: list[str] | None = None) -> None:
         _data_and_train(args, settings)
     elif args.command == "gate":
         _gate(settings)
+    elif args.command == "eval-agent":
+        _eval_agent(args, settings)
 
 
 if __name__ == "__main__":
