@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "copilote-risque"
+version = "0.1.0"
+description = "Fraud detection platform with an investigation agent for analysts (synthetic data)"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy",
+  "pandas",
+  "scikit-learn",
+  "shap",
+  "joblib",
+  "fastapi",
+  "uvicorn[standard]",
+  "pydantic",
+  "pydantic-settings",
+  "prometheus-client",
+  "anthropic",
+  "httpx",
+  "pyyaml",
+]
+
+[project.optional-dependencies]
+train = ["mlflow"]
+ui = ["streamlit"]
+dev = ["pytest", "ruff", "mypy", "types-PyYAML", "pandas-stubs"]
+
+[project.scripts]
+copilote = "copilote.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+copilote = ["agent/prompts/**/*.md", "agent/policies/*.md", "agent/scenarios.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
+# S101: assert in tests. S311: seeded pseudo-randomness is intentional. S608: SQL built
+# from constant table names only.
+ignore = ["S101", "S311", "S608"]
+
+[tool.mypy]
+python_version = "3.10"
+packages = ["copilote"]
+mypy_path = "src"
+check_untyped_defs = true
+disallow_untyped_defs = true
+warn_unused_ignores = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "shap.*", "joblib.*", "mlflow.*"]
+ignore_missing_imports = true
