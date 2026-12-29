@@ -1,0 +1,67 @@
+name: copilote-risque
+
+x-image: &image
+  image: copilote-risque:local
+  build: .
+
+services:
+  # One-shot: generate data, train, check the quality gate and fill the alert queue.
+  pipeline:
+    <<: *image
+    command:
+      - sh
+      - -c
+      - >-
+        test -f /data/model.joblib ||
+        (copilote train --mlflow sqlite:////data/mlflow.db && copilote gate && copilote bootstrap)
+    volumes: [data:/data]
+
+  api:
+    <<: *image
+    environment:
+      COPILOTE_SCORING_KEY: ${COPILOTE_SCORING_KEY:?run "copilote keys" or fill .env}
+      COPILOTE_ANALYST_KEY: ${COPILOTE_ANALYST_KEY:?run "copilote keys" or fill .env}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes: [data:/data]
+    ports: ["127.0.0.1:8710:8000"]
+    depends_on:
+      pipeline: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready')"]
+      interval: 10s
+      retries: 6
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  ui:
+    <<: *image
+    command:
+      - sh
+      - -c
+      - >-
+        streamlit run "$$(python -c 'import copilote.ui, os; print(os.path.dirname(copilote.ui.__file__))')/app.py"
+        --server.port 8501 --server.address 0.0.0.0 --server.headless true
+        --browser.gatherUsageStats false
+    environment:
+      COPILOTE_API_URL: http://api:8000
+      COPILOTE_ANALYST_KEY: ${COPILOTE_ANALYST_KEY}
+    ports: ["127.0.0.1:8711:8501"]
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+
+  # Experiment tracking UI, only when asked for: docker compose --profile mlflow up
+  mlflow:
+    <<: *image
+    profiles: [mlflow]
+    command: mlflow ui --backend-store-uri sqlite:////data/mlflow.db --host 0.0.0.0 --port 5000
+    volumes: [data:/data]
+    ports: ["127.0.0.1:8712:5000"]
+    depends_on:
+      pipeline: {condition: service_completed_successfully}
+
+volumes:
+  data:

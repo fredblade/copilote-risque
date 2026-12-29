@@ -4,7 +4,9 @@ import argparse
 import io
 import json
 import logging
+import secrets
 import sys
+from pathlib import Path
 
 from copilote.config import Settings
 from copilote.data.generator import generate
@@ -76,6 +78,19 @@ def _bootstrap(args: argparse.Namespace, settings: Settings) -> None:
     print(f"{count} alertes ajoutées à la file.")
 
 
+def _keys(path: Path) -> None:
+    """Write random local API keys to .env, without ever printing them."""
+    if path.exists():
+        print(f"{path} existe déjà : rien n'est modifié.")
+        return
+    path.write_text(
+        f"COPILOTE_SCORING_KEY={secrets.token_urlsafe(32)}\n"
+        f"COPILOTE_ANALYST_KEY={secrets.token_urlsafe(32)}\n",
+        encoding="utf-8",
+    )
+    print(f"Clés locales écrites dans {path}.")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="copilote")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -90,6 +105,7 @@ def main(argv: list[str] | None = None) -> None:
     queue = commands.add_parser("bootstrap", help="fill the alert queue with the last test days")
     queue.add_argument("--days", type=int, default=7)
     queue.add_argument("--per-day", type=int, default=20)
+    commands.add_parser("keys", help="create .env with random API keys")
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -105,6 +121,8 @@ def main(argv: list[str] | None = None) -> None:
         _eval_agent(args, settings)
     elif args.command == "bootstrap":
         _bootstrap(args, settings)
+    elif args.command == "keys":
+        _keys(Path(".env"))
 
 
 if __name__ == "__main__":
