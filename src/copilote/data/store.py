@@ -41,7 +41,7 @@ def save(dataset: Dataset, analytics_db: Path, labels_db: Path) -> None:
 
 
 class Repository:
-    """Read-only access to the analytics database."""
+    """Queries on the analytics database; only `record` opens it for writing."""
 
     def __init__(self, path: Path) -> None:
         self.path = path
@@ -75,6 +75,28 @@ class Repository:
             (customer_id, before),
         )
         return [Transaction(*row) for row in rows]
+
+    def everything(self) -> tuple[list[Customer], list[Merchant], list[Transaction]]:
+        """All rows, transactions in chronological order (batch scoring)."""
+        return (
+            [Customer(*r) for r in self._fetch("SELECT * FROM customers", ())],
+            [Merchant(*r) for r in self._fetch("SELECT * FROM merchants", ())],
+            [
+                Transaction(*r)
+                for r in self._fetch(
+                    "SELECT * FROM transactions ORDER BY occurred_at, transaction_id", ()
+                )
+            ],
+        )
+
+    def record(self, transaction: Transaction) -> bool:
+        """Append a newly scored transaction so that later ones see it. False if already known."""
+        marks = ", ".join("?" * len(fields(Transaction)))
+        with closing(sqlite3.connect(self.path, timeout=10)) as db, db:
+            cursor = db.execute(
+                f"INSERT OR IGNORE INTO transactions VALUES ({marks})", astuple(transaction)
+            )
+            return cursor.rowcount == 1
 
     def ready(self) -> bool:
         try:

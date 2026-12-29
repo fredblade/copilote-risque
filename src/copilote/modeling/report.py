@@ -63,9 +63,9 @@ def markdown(metrics: dict[str, Any]) -> str:
         "|---|---|---|---|",
     ]
     for name, d in metrics["decisions"].items():
+        total = f"{d['cost']:,.0f}".replace(",", " ")  # French thousands separator
         lines.append(
-            f"| {POLICY_NAMES[name]} | {d['cost']:,.0f} $ | {d['alerts_per_day']:.1f} | "
-            f"{d['recall']:.1%} |".replace(",", " ")
+            f"| {POLICY_NAMES[name]} | {total} $ | {d['alerts_per_day']:.1f} | {d['recall']:.1%} |"
         )
     lines += [
         "",
